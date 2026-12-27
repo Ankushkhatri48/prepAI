@@ -64,32 +64,42 @@
     </section>
 </main>
 
-<div id="ai-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 w-full max-w-lg space-y-4">
-        <h3 class="text-lg font-bold">Generate AI Custom Roadmap (Gemini)</h3>
+<div id="ai-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl p-6 w-full max-w-lg space-y-5 shadow-2xl">
+        <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Build Your Custom Study Plan</h3>
+            <button type="button" onclick="closeAiModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+        </div>
         <form onsubmit="submitAiRoadmap(event)" class="space-y-4">
             <div>
-                <label class="block text-xs text-slate-400 mb-1">Target Goal</label>
-                <input type="text" id="ai-goal" placeholder="e.g., Crack Java Backend + DSA SDE-1 in 30 days" required class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm">
+                <label class="block text-xs font-medium text-slate-300 mb-1">Your Goal</label>
+                <input type="text" id="ai-goal" placeholder="e.g., Prepare for Semester Exams / Crack Backend Role" required class="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500">
             </div>
             <div>
-                <label class="block text-xs text-slate-400 mb-1">Subjects (comma separated)</label>
-                <input type="text" id="ai-subjects" value="DSA, Java Spring Boot, SQL" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm">
+                <label class="block text-xs font-medium text-slate-300 mb-1">Subjects (add one by one)</label>
+                <div class="flex gap-2">
+                    <input type="text" id="ai-subject-input" placeholder="Type a subject (e.g., Python, OS, DBMS)" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubjectChip();}" class="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500">
+                    <button type="button" onclick="addSubjectChip()" class="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-medium">+ Add</button>
+                </div>
+                <div id="subject-chips" class="flex flex-wrap gap-2 mt-2.5"></div>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-xs text-slate-400 mb-1">Daily Hours</label>
-                    <input type="number" id="ai-hours" value="4" min="1" max="16" step="0.5" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm">
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Daily Study Hours</label>
+                    <input type="number" id="ai-hours" placeholder="e.g., 4" min="1" max="16" step="0.5" required class="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500">
                 </div>
                 <div>
-                    <label class="block text-xs text-slate-400 mb-1">Total Days</label>
-                    <input type="number" id="ai-days" value="30" min="1" max="180" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm">
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Total Days</label>
+                    <input type="number" id="ai-days" placeholder="e.g., 30" min="1" max="180" required class="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500">
                 </div>
             </div>
-            <div id="ai-status" class="text-xs text-cyan-400 hidden">Generating roadmap with Gemini...</div>
-            <div class="flex justify-end gap-2">
-                <button type="button" onclick="closeAiModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-sm">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">Generate</button>
+            <div id="ai-status" class="text-xs text-cyan-400 hidden flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                Generating your Basic → Advanced roadmap with Gemini...
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeAiModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-90 text-sm font-medium">Generate Plan</button>
             </div>
         </form>
     </div>
@@ -155,18 +165,62 @@
         loadDashboard();
     }
 
-    function openAiModal() { document.getElementById('ai-modal').classList.remove('hidden'); }
+    let selectedSubjects = [];
+
+    function openAiModal() {
+        selectedSubjects = [];
+        renderSubjectChips();
+        document.getElementById('ai-goal').value = '';
+        document.getElementById('ai-subject-input').value = '';
+        document.getElementById('ai-hours').value = '';
+        document.getElementById('ai-days').value = '';
+        document.getElementById('ai-modal').classList.remove('hidden');
+    }
     function closeAiModal() { document.getElementById('ai-modal').classList.add('hidden'); }
+
+    function addSubjectChip() {
+        const input = document.getElementById('ai-subject-input');
+        const val = input.value.trim();
+        if (val && !selectedSubjects.includes(val)) {
+            selectedSubjects.push(val);
+            renderSubjectChips();
+        }
+        input.value = '';
+        input.focus();
+    }
+
+    function removeSubjectChip(idx) {
+        selectedSubjects.splice(idx, 1);
+        renderSubjectChips();
+    }
+
+    function renderSubjectChips() {
+        const container = document.getElementById('subject-chips');
+        container.innerHTML = selectedSubjects.map((s, i) => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-medium">
+                ${s}
+                <button type="button" onclick="removeSubjectChip(${i})" class="hover:text-white">&times;</button>
+            </span>
+        `).join('');
+    }
 
     async function submitAiRoadmap(e) {
         e.preventDefault();
+        const pendingInput = document.getElementById('ai-subject-input').value.trim();
+        if (pendingInput && !selectedSubjects.includes(pendingInput)) {
+            selectedSubjects.push(pendingInput);
+        }
+        if (selectedSubjects.length === 0) {
+            alert('Please add at least one subject.');
+            return;
+        }
         document.getElementById('ai-status').classList.remove('hidden');
         try {
             await API.request('/api/ai/generate-roadmap', {
                 method: 'POST',
                 body: JSON.stringify({
                     goal: document.getElementById('ai-goal').value,
-                    subjects: document.getElementById('ai-subjects').value.split(',').map(s => s.trim()).filter(Boolean),
+                    subjects: selectedSubjects,
                     dailyHours: parseFloat(document.getElementById('ai-hours').value),
                     totalDays: parseInt(document.getElementById('ai-days').value)
                 })

@@ -2,11 +2,15 @@ package com.prepai.service;
 
 import com.prepai.dto.AdminGlobalStatsDto;
 import com.prepai.dto.AdminUserStatsDto;
+import com.prepai.entity.Role;
 import com.prepai.entity.Subject;
 import com.prepai.entity.TaskStatus;
+import com.prepai.entity.Topic;
 import com.prepai.entity.User;
 import com.prepai.exception.ResourceNotFoundException;
 import com.prepai.repository.ActivityLogRepository;
+import com.prepai.repository.PracticeTaskRepository;
+import com.prepai.repository.StudySlotRepository;
 import com.prepai.repository.SubjectRepository;
 import com.prepai.repository.TopicRepository;
 import com.prepai.repository.UserRepository;
@@ -25,6 +29,8 @@ public class AdminService {
     private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
     private final TopicRepository topicRepository;
+    private final PracticeTaskRepository practiceTaskRepository;
+    private final StudySlotRepository studySlotRepository;
     private final ActivityLogRepository activityLogRepository;
 
     public List<AdminUserStatsDto> getAllUserStats() {
@@ -56,6 +62,48 @@ public class AdminService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         user.setEnabled(!user.isEnabled());
+        userRepository.save(user);
+        return AdminUserStatsDto.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .email(user.getEmail())
+                .role(user.getRole().name())
+                .enabled(user.isEnabled())
+                .dailyHours(user.getDailyHours())
+                .lastActiveAt(user.getLastActiveAt())
+                .subjectCompletionPercent(Map.of())
+                .build();
+    }
+
+    @Transactional
+    public void deleteUser(Long userId, String currentAdminEmail) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (user.getEmail().equalsIgnoreCase(currentAdminEmail)) {
+            throw new IllegalArgumentException("Admin cannot delete their own account");
+        }
+        studySlotRepository.deleteAll(studySlotRepository.findByUserIdOrderByDateAscStartTimeAsc(userId));
+        practiceTaskRepository.deleteAll(practiceTaskRepository.findByTopicSubjectUserId(userId));
+        List<Subject> subjects = subjectRepository.findByUserId(userId);
+        for (Subject subject : subjects) {
+            List<Topic> topics = topicRepository.findBySubjectIdOrderByOrderIndexAsc(subject.getId());
+            topicRepository.deleteAll(topics);
+        }
+        subjectRepository.deleteAll(subjects);
+        activityLogRepository.deleteAll(activityLogRepository.findAll().stream()
+                .filter(l -> l.getUser().getId().equals(userId))
+                .toList());
+        userRepository.delete(user);
+    }
+
+    @Transactional
+    public AdminUserStatsDto toggleUserRole(Long userId, String currentAdminEmail) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (user.getEmail().equalsIgnoreCase(currentAdminEmail)) {
+            throw new IllegalArgumentException("Admin cannot change their own role");
+        }
+        user.setRole(user.getRole() == Role.ROLE_ADMIN ? Role.ROLE_USER : Role.ROLE_ADMIN);
         userRepository.save(user);
         return AdminUserStatsDto.builder()
                 .id(user.getId())

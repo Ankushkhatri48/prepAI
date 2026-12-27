@@ -7,6 +7,7 @@ import com.prepai.service.ActivityLogService;
 import com.prepai.service.AdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -31,6 +32,17 @@ public class AdminController {
     @PutMapping("/users/{id}/toggle")
     public ResponseEntity<AdminUserStatsDto> toggleUser(@PathVariable Long id) {
         return ResponseEntity.ok(adminService.toggleUserStatus(id));
+    }
+
+    @PutMapping("/users/{id}/role")
+    public ResponseEntity<AdminUserStatsDto> toggleRole(@PathVariable Long id, Authentication auth) {
+        return ResponseEntity.ok(adminService.toggleUserRole(id, auth.getName()));
+    }
+
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id, Authentication auth) {
+        adminService.deleteUser(id, auth.getName());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/logs")

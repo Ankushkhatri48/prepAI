@@ -80,7 +80,11 @@
                 <td class="py-3 pr-4 text-slate-400">${u.email}</td>
                 <td class="py-3 pr-4 text-xs">${u.role}</td>
                 <td class="py-3 pr-4"><span class="text-xs px-2 py-0.5 rounded ${u.enabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${u.enabled ? 'ACTIVE' : 'BLOCKED'}</span></td>
-                <td class="py-3"><button onclick="toggleUser(${u.id})" class="text-xs px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">${u.enabled ? 'Block' : 'Unblock'}</button></td>
+                <td class="py-3 flex gap-2">
+                    <button onclick="toggleUser(${u.id})" class="text-xs px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">${u.enabled ? 'Block' : 'Unblock'}</button>
+                    <button onclick="toggleRole(${u.id})" class="text-xs px-3 py-1 rounded bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30">${u.role === 'ROLE_ADMIN' ? 'Make User' : 'Make Admin'}</button>
+                    <button onclick="deleteUser(${u.id}, '${u.email}')" class="text-xs px-3 py-1 rounded bg-rose-500/20 text-rose-400 hover:bg-rose-500/30">Delete</button>
+                </td>
             </tr>
         `).join('');
 
@@ -95,6 +99,25 @@
     async function toggleUser(id) {
         await API.request(`/api/admin/users/${id}/toggle`, { method: 'PUT' });
         loadAdmin();
+    }
+
+    async function toggleRole(id) {
+        try {
+            await API.request(`/api/admin/users/${id}/role`, { method: 'PUT' });
+            loadAdmin();
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    async function deleteUser(id, email) {
+        if (!confirm(`Delete user ${email} and all their data permanently?`)) return;
+        try {
+            await API.request(`/api/admin/users/${id}`, { method: 'DELETE' });
+            loadAdmin();
+        } catch (err) {
+            alert(err.message);
+        }
     }
 </script>
 </body>

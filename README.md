@@ -21,11 +21,11 @@ PrepAI is a full-stack Spring Boot 3.4+ (Java 21) + PostgreSQL (Neon) + Gemini A
 | `ADMIN_PASSWORD` | Seeded admin password | `Admin@123` |
 | `PORT` | HTTP server port | `8080` |
 
-## Neon PostgreSQL Setup
-1. Create or open your Neon project (`jolly-silence-42952991` in org `org-fancy-butterfly-81726088`).
-2. Copy the PostgreSQL connection string and convert it to JDBC format:
+## Aiven PostgreSQL Setup
+1. Use your Aiven PostgreSQL service (`defaultdb` on `prepai-ankushkhatri2006-3fa2.a.aivencloud.com:25917`).
+2. JDBC URL format:
    ```
-   jdbc:postgresql://<endpoint-host>/<dbname>?sslmode=require
+   jdbc:postgresql://prepai-ankushkhatri2006-3fa2.a.aivencloud.com:25917/defaultdb?sslmode=require
    ```
 3. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in your environment or Render dashboard.
 

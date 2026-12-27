@@ -46,9 +46,12 @@ public class AiRoadmapService {
                 : String.join(", ", request.getSubjects());
 
         String prompt = """
-                Create a structured placement preparation roadmap for goal: "%s".
+                Create a slow, gradual, beginner-friendly placement preparation roadmap for goal: "%s".
                 Subjects: %s.
                 Daily hours: %.1f, Total days: %d.
+                Rules:
+                - Start every subject from absolute basics and fundamental methods/patterns before moving to intermediate or advanced topics.
+                - Break topics into small, focused 60-90 minute steps so the learner masters one concept/method at a time without rushing.
                 Return ONLY valid JSON (no markdown, no explanation) matching this exact schema:
                 {
                   "subjects": [

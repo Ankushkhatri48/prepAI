@@ -40,8 +40,7 @@ public class AuthService {
                 .lastActiveAt(LocalDateTime.now())
                 .build();
         user = userRepository.save(user);
-        subjectService.seedDefaultRoadmap(user);
-        activityLogService.log(user, "USER_REGISTERED", "New user registered with default Java/DSA/SQL roadmap");
+        activityLogService.log(user, "USER_REGISTERED", "New user registered");
 
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
         return AuthResponse.builder()

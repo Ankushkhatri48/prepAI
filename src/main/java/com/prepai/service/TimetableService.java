@@ -33,6 +33,11 @@ public class TimetableService {
 
     @Transactional
     public List<StudySlotDto> generateTimetable(User user) {
+        return generateTimetable(user, 0);
+    }
+
+    @Transactional
+    public List<StudySlotDto> generateTimetable(User user, int totalDays) {
         LocalDate today = LocalDate.now();
         studySlotRepository.deleteByUserIdAndDateGreaterThanEqualAndStatus(user.getId(), today, TaskStatus.PENDING);
 
@@ -73,10 +78,18 @@ public class TimetableService {
         LocalTime cursorTime = LocalTime.of(9, 0);
         int usedMinutesToday = 0;
 
+        int dayStep = (totalDays > 0 && pendingTopics.size() > 1 && totalDays > pendingTopics.size())
+                ? Math.max(1, totalDays / pendingTopics.size())
+                : 0;
+
         List<StudySlot> created = new ArrayList<>();
-        for (Topic topic : pendingTopics) {
+        for (int i = 0; i < pendingTopics.size(); i++) {
+            Topic topic = pendingTopics.get(i);
             int duration = Math.min(topic.getEstimatedMinutes(), dailyMinutes);
-            if (usedMinutesToday + duration > dailyMinutes) {
+            if (dayStep > 0) {
+                currentDate = today.plusDays((long) i * dayStep);
+                cursorTime = LocalTime.of(9, 0);
+            } else if (usedMinutesToday + duration > dailyMinutes) {
                 currentDate = currentDate.plusDays(1);
                 cursorTime = LocalTime.of(9, 0);
                 usedMinutesToday = 0;

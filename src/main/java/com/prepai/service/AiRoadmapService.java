@@ -95,7 +95,7 @@ public class AiRoadmapService {
 
         persistFromGeminiJson(user, rawResponse);
         activityLogService.log(user, "AI_ROADMAP_GENERATED", "Generated AI roadmap for goal: " + request.getGoal());
-        timetableService.generateTimetable(user);
+        timetableService.generateTimetable(user, request.getTotalDays());
         return subjectService.getUserSubjects(user.getId());
     }
 
@@ -136,7 +136,7 @@ public class AiRoadmapService {
                                 .platform(parsePlatform(taskNode.path("platform").asText("LEETCODE")))
                                 .difficulty(parseDifficulty(taskNode.path("difficulty").asText("EASY")))
                                 .url(taskNode.path("url").asText("https://leetcode.com"))
-                                .unlocked(false)
+                                .unlocked(true)
                                 .isCompleted(false)
                                 .build());
                     }

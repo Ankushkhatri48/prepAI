@@ -2,16 +2,22 @@ package com.prepai.dto;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import java.util.List;
 
 @Data
 public class AiRoadmapRequest {
-    @NotBlank
     private String goal;
 
     private List<String> subjects;
+
+    private String syllabusText;
+
+    private String syllabusImageBase64;
+
+    private String syllabusImageMimeType;
+
+    private String preferredStartTime;
 
     @Min(1)
     @Max(16)

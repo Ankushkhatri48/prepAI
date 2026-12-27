@@ -33,11 +33,16 @@ public class TimetableService {
 
     @Transactional
     public List<StudySlotDto> generateTimetable(User user) {
-        return generateTimetable(user, 0);
+        return generateTimetable(user, 0, null);
     }
 
     @Transactional
     public List<StudySlotDto> generateTimetable(User user, int totalDays) {
+        return generateTimetable(user, totalDays, null);
+    }
+
+    @Transactional
+    public List<StudySlotDto> generateTimetable(User user, int totalDays, String preferredStartTime) {
         LocalDate today = LocalDate.now();
         studySlotRepository.deleteByUserIdAndDateGreaterThanEqualAndStatus(user.getId(), today, TaskStatus.PENDING);
 
@@ -73,9 +78,17 @@ public class TimetableService {
             }
         } while (added);
 
+        LocalTime baseStartTime = LocalTime.of(9, 0);
+        if (preferredStartTime != null && !preferredStartTime.isBlank()) {
+            try {
+                baseStartTime = LocalTime.parse(preferredStartTime);
+            } catch (Exception ignored) {
+            }
+        }
+
         int dailyMinutes = (int) Math.max(60, Math.round(user.getDailyHours() * 60));
         LocalDate currentDate = today;
-        LocalTime cursorTime = LocalTime.of(9, 0);
+        LocalTime cursorTime = baseStartTime;
         int usedMinutesToday = 0;
 
         int dayStep = (totalDays > 0 && pendingTopics.size() > 1 && totalDays > pendingTopics.size())
@@ -88,10 +101,10 @@ public class TimetableService {
             int duration = Math.min(topic.getEstimatedMinutes(), dailyMinutes);
             if (dayStep > 0) {
                 currentDate = today.plusDays((long) i * dayStep);
-                cursorTime = LocalTime.of(9, 0);
+                cursorTime = baseStartTime;
             } else if (usedMinutesToday + duration > dailyMinutes) {
                 currentDate = currentDate.plusDays(1);
-                cursorTime = LocalTime.of(9, 0);
+                cursorTime = baseStartTime;
                 usedMinutesToday = 0;
             }
             LocalTime endTime = cursorTime.plusMinutes(duration);

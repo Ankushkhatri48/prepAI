@@ -45,15 +45,20 @@ public class AiRoadmapService {
                 ? "DSA, Java Backend, SQL"
                 : String.join(", ", request.getSubjects());
 
-        int targetTopicsPerSubject = Math.max(6, Math.min(25, request.getTotalDays() / 2));
+        int targetTopicsPerSubject = Math.max(4, Math.min(10, request.getTotalDays() / 3));
+        String goalText = (request.getGoal() == null || request.getGoal().isBlank()) ? "Master the provided syllabus" : request.getGoal();
+        String syllabusSection = (request.getSyllabusText() != null && !request.getSyllabusText().isBlank())
+                ? "Syllabus provided by user:\n" + request.getSyllabusText()
+                : "";
 
         String prompt = """
-                Create a slow, gradual, beginner-friendly placement preparation roadmap for goal: "%s".
+                Create a slow, gradual, beginner-friendly study roadmap for goal: "%s".
                 Subjects: %s.
+                %s
                 Daily hours: %.1f, Total days: %d.
                 Rules:
-                - Generate around %d ordered topics per subject so the plan genuinely spans the full %d days (do NOT rush to advanced topics like Dynamic Programming or Graphs in the first few days).
-                - Start every subject from absolute basics (syntax, basic loops/arrays, fundamental methods) in the early days, then gradually move to intermediate patterns, and only place advanced topics at the end.
+                - If a syllabus text or syllabus image is provided, extract its subjects and topics accurately.
+                - Generate around %d ordered topics per subject so the plan spans %d days (basics first, intermediate next, advanced last).
                 - Each topic must be 60-90 minutes and include 3 real practice problems (EASY, MEDIUM, HARD) with valid LeetCode, GeeksforGeeks, or SQL practice URLs.
                 Return ONLY valid JSON (no markdown, no explanation) matching this exact schema:
                 {
@@ -78,11 +83,20 @@ public class AiRoadmapService {
                     }
                   ]
                 }
-                """.formatted(request.getGoal(), subjectsList, request.getDailyHours(), request.getTotalDays(), targetTopicsPerSubject, request.getTotalDays());
+                """.formatted(goalText, subjectsList, syllabusSection, request.getDailyHours(), request.getTotalDays(), targetTopicsPerSubject, request.getTotalDays());
+
+        List<Map<String, Object>> parts = new java.util.ArrayList<>();
+        parts.add(Map.of("text", prompt));
+        if (request.getSyllabusImageBase64() != null && !request.getSyllabusImageBase64().isBlank()) {
+            String mime = (request.getSyllabusImageMimeType() != null && !request.getSyllabusImageMimeType().isBlank())
+                    ? request.getSyllabusImageMimeType()
+                    : "image/png";
+            parts.add(Map.of("inlineData", Map.of("mimeType", mime, "data", request.getSyllabusImageBase64())));
+        }
 
         RestClient restClient = RestClient.create();
         Map<String, Object> body = Map.of(
-                "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
+                "contents", List.of(Map.of("parts", parts)),
                 "generationConfig", Map.of("responseMimeType", "application/json")
         );
 
@@ -94,8 +108,8 @@ public class AiRoadmapService {
                 .body(String.class);
 
         persistFromGeminiJson(user, rawResponse);
-        activityLogService.log(user, "AI_ROADMAP_GENERATED", "Generated AI roadmap for goal: " + request.getGoal());
-        timetableService.generateTimetable(user, request.getTotalDays());
+        activityLogService.log(user, "AI_ROADMAP_GENERATED", "Generated AI roadmap for goal: " + goalText);
+        timetableService.generateTimetable(user, request.getTotalDays(), request.getPreferredStartTime());
         return subjectService.getUserSubjects(user.getId());
     }
 

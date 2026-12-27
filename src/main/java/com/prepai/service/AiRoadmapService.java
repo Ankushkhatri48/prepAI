@@ -45,13 +45,16 @@ public class AiRoadmapService {
                 ? "DSA, Java Backend, SQL"
                 : String.join(", ", request.getSubjects());
 
+        int targetTopicsPerSubject = Math.max(6, Math.min(25, request.getTotalDays() / 2));
+
         String prompt = """
                 Create a slow, gradual, beginner-friendly placement preparation roadmap for goal: "%s".
                 Subjects: %s.
                 Daily hours: %.1f, Total days: %d.
                 Rules:
-                - Start every subject from absolute basics and fundamental methods/patterns before moving to intermediate or advanced topics.
-                - Break topics into small, focused 60-90 minute steps so the learner masters one concept/method at a time without rushing.
+                - Generate around %d ordered topics per subject so the plan genuinely spans the full %d days (do NOT rush to advanced topics like Dynamic Programming or Graphs in the first few days).
+                - Start every subject from absolute basics (syntax, basic loops/arrays, fundamental methods) in the early days, then gradually move to intermediate patterns, and only place advanced topics at the end.
+                - Each topic must be 60-90 minutes and include 3 real practice problems (EASY, MEDIUM, HARD) with valid LeetCode, GeeksforGeeks, or SQL practice URLs.
                 Return ONLY valid JSON (no markdown, no explanation) matching this exact schema:
                 {
                   "subjects": [
@@ -75,7 +78,7 @@ public class AiRoadmapService {
                     }
                   ]
                 }
-                """.formatted(request.getGoal(), subjectsList, request.getDailyHours(), request.getTotalDays());
+                """.formatted(request.getGoal(), subjectsList, request.getDailyHours(), request.getTotalDays(), targetTopicsPerSubject, request.getTotalDays());
 
         RestClient restClient = RestClient.create();
         Map<String, Object> body = Map.of(

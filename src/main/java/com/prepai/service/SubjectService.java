@@ -5,6 +5,7 @@ import com.prepai.dto.SubjectRequest;
 import com.prepai.entity.*;
 import com.prepai.exception.ResourceNotFoundException;
 import com.prepai.repository.PracticeTaskRepository;
+import com.prepai.repository.StudySlotRepository;
 import com.prepai.repository.SubjectRepository;
 import com.prepai.repository.TopicRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ public class SubjectService {
     private final SubjectRepository subjectRepository;
     private final TopicRepository topicRepository;
     private final PracticeTaskRepository practiceTaskRepository;
+    private final StudySlotRepository studySlotRepository;
 
     public List<SubjectDto> getUserSubjects(Long userId) {
         return subjectRepository.findByUserId(userId).stream()
@@ -169,6 +171,19 @@ public class SubjectService {
                 PracticeTask.builder().topic(topic).title(medTitle).platform(platform).difficulty(Difficulty.MEDIUM).url(medUrl).unlocked(false).isCompleted(false).build(),
                 PracticeTask.builder().topic(topic).title(hardTitle).platform(platform).difficulty(Difficulty.HARD).url(hardUrl).unlocked(false).isCompleted(false).build()
         ));
+    }
+
+    @Transactional
+    public void deleteSubject(User user, Long subjectId) {
+        Subject subject = getOwnedSubject(subjectId, user.getId());
+        List<Topic> topics = topicRepository.findBySubjectIdOrderByOrderIndexAsc(subject.getId());
+        for (Topic topic : topics) {
+            studySlotRepository.deleteAll(studySlotRepository.findByUserIdOrderByDateAscStartTimeAsc(user.getId())
+                    .stream().filter(s -> s.getTopic().getId().equals(topic.getId())).toList());
+            practiceTaskRepository.deleteAll(practiceTaskRepository.findByTopicId(topic.getId()));
+        }
+        topicRepository.deleteAll(topics);
+        subjectRepository.delete(subject);
     }
 
     public Subject getOwnedSubject(Long subjectId, Long userId) {

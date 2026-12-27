@@ -125,9 +125,12 @@
         const subContainer = document.getElementById('subjects-list');
         subContainer.innerHTML = subjects.length ? subjects.map(s => `
             <div>
-                <div class="flex justify-between text-sm mb-1">
+                <div class="flex justify-between items-center text-sm mb-1">
                     <span class="font-medium">${s.name} <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 ml-2">${s.priority}</span></span>
-                    <span class="text-slate-400">${s.completionPercent}%</span>
+                    <div class="flex items-center gap-3">
+                        <span class="text-slate-400">${s.completionPercent}%</span>
+                        <button onclick="deleteSubject(${s.id}, '${s.name}')" class="text-xs text-rose-400 hover:text-rose-300">Delete</button>
+                    </div>
                 </div>
                 <div class="w-full bg-slate-800 rounded-full h-2.5">
                     <div class="bg-gradient-to-r from-indigo-500 to-cyan-400 h-2.5 rounded-full" style="width: ${s.completionPercent}%"></div>
@@ -158,6 +161,12 @@
                 <span class="text-xs px-2.5 py-1 rounded-full ${s.status === 'DONE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}">${s.status}</span>
             </div>
         `).join('') : '<p class="text-slate-400 text-sm">No slots scheduled for today. Click "Auto-Generate Timetable".</p>';
+    }
+
+    async function deleteSubject(id, name) {
+        if (!confirm(`Delete subject "${name}" and its topics/timetable slots?`)) return;
+        await API.request(`/api/user/subjects/${id}`, { method: 'DELETE' });
+        loadDashboard();
     }
 
     async function generateTimetable() {

@@ -59,6 +59,13 @@ public class UserController {
         return ResponseEntity.ok(subjectService.createSubject(user, request));
     }
 
+    @DeleteMapping("/subjects/{subjectId}")
+    public ResponseEntity<Void> deleteSubject(Authentication auth, @PathVariable Long subjectId) {
+        User user = getCurrentUser(auth);
+        subjectService.deleteSubject(user, subjectId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/seed-default")
     public ResponseEntity<List<SubjectDto>> seedDefault(Authentication auth) {
         User user = getCurrentUser(auth);

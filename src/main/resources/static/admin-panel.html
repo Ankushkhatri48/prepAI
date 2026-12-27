@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrepAI — Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+<nav class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-6">
+            <span class="text-xl font-bold bg-gradient-to-r from-amber-400 to-rose-400 bg-clip-text text-transparent">PrepAI Admin</span>
+            <a href="/dashboard.html" class="text-sm font-medium text-slate-400 hover:text-white">User Dashboard</a>
+        </div>
+        <button onclick="API.logout()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Logout</button>
+    </div>
+</nav>
+
+<main class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <p class="text-xs text-slate-400 uppercase">Total Users</p>
+            <p id="stat-total" class="text-2xl font-bold mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <p class="text-xs text-slate-400 uppercase">Active (Last 7 Days)</p>
+            <p id="stat-active" class="text-2xl font-bold mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <p class="text-xs text-slate-400 uppercase">AI Roadmaps Generated</p>
+            <p id="stat-ai" class="text-2xl font-bold mt-1">0</p>
+        </div>
+    </div>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 overflow-x-auto">
+        <h2 class="text-lg font-semibold mb-4">Registered Users</h2>
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-slate-400 uppercase border-b border-slate-800">
+            <tr>
+                <th class="py-2 pr-4">Name</th>
+                <th class="py-2 pr-4">Email</th>
+                <th class="py-2 pr-4">Role</th>
+                <th class="py-2 pr-4">Status</th>
+                <th class="py-2">Action</th>
+            </tr>
+            </thead>
+            <tbody id="users-table" class="divide-y divide-slate-800"></tbody>
+        </table>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Recent Activity Logs</h2>
+        <div id="logs-list" class="space-y-2 text-sm"></div>
+    </section>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    if (API.requireAuth()) {
+        const user = API.getUser();
+        if (user.role !== 'ROLE_ADMIN') window.location.href = '/dashboard.html';
+        loadAdmin();
+    }
+
+    async function loadAdmin() {
+        const [stats, users, logs] = await Promise.all([
+            API.request('/api/admin/stats'),
+            API.request('/api/admin/users'),
+            API.request('/api/admin/logs')
+        ]);
+
+        document.getElementById('stat-total').textContent = stats.totalUsers;
+        document.getElementById('stat-active').textContent = stats.activeUsersLast7Days;
+        document.getElementById('stat-ai').textContent = stats.totalAiRoadmapsGenerated;
+
+        document.getElementById('users-table').innerHTML = users.map(u => `
+            <tr>
+                <td class="py-3 pr-4 font-medium">${u.name}</td>
+                <td class="py-3 pr-4 text-slate-400">${u.email}</td>
+                <td class="py-3 pr-4 text-xs">${u.role}</td>
+                <td class="py-3 pr-4"><span class="text-xs px-2 py-0.5 rounded ${u.enabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${u.enabled ? 'ACTIVE' : 'BLOCKED'}</span></td>
+                <td class="py-3"><button onclick="toggleUser(${u.id})" class="text-xs px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">${u.enabled ? 'Block' : 'Unblock'}</button></td>
+            </tr>
+        `).join('');
+
+        document.getElementById('logs-list').innerHTML = logs.map(l => `
+            <div class="p-2.5 rounded-lg bg-slate-800/50 flex justify-between gap-4">
+                <div><span class="font-medium text-cyan-400">${l.userEmail}</span> • <span class="text-slate-300">${l.action}</span> — <span class="text-slate-400">${l.details}</span></div>
+                <span class="text-xs text-slate-500 shrink-0">${l.timestamp.replace('T', ' ').slice(0, 19)}</span>
+            </div>
+        `).join('');
+    }
+
+    async function toggleUser(id) {
+        await API.request(`/api/admin/users/${id}/toggle`, { method: 'PUT' });
+        loadAdmin();
+    }
+</script>
+</body>
+</html>

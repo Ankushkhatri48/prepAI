@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrepAI — Roadmap & Practice</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+<nav class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-6">
+            <span class="text-xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">PrepAI</span>
+            <a href="/dashboard.html" class="text-sm font-medium text-slate-400 hover:text-white">Dashboard</a>
+            <a href="/timetable.html" class="text-sm font-medium text-slate-400 hover:text-white">Timetable</a>
+            <a href="/roadmap.html" class="text-sm font-medium text-white">Roadmap & Practice</a>
+        </div>
+        <button onclick="API.logout()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Logout</button>
+    </div>
+</nav>
+
+<main class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold">Sequential Roadmap & Practice</h1>
+        <p class="text-slate-400 text-sm">Complete a topic to unlock the next topic and reveal its Easy → Medium → Hard practice tasks.</p>
+    </div>
+    <div id="topics-list" class="space-y-4"></div>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    if (API.requireAuth()) loadTopics();
+
+    async function loadTopics() {
+        const topics = await API.request('/api/user/topics');
+        const container = document.getElementById('topics-list');
+        container.innerHTML = topics.map(t => `
+            <div class="bg-slate-900 border ${t.status === 'DONE' ? 'border-emerald-500/40' : t.status === 'LOCKED' ? 'border-slate-800 opacity-60' : 'border-indigo-500/40'} rounded-xl p-5">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-cyan-300">${t.subjectName}</span>
+                            <span class="text-xs text-slate-400">#${t.orderIndex} • ${t.estimatedMinutes} mins</span>
+                            <span class="text-xs px-2 py-0.5 rounded ${t.status === 'DONE' ? 'bg-emerald-500/20 text-emerald-400' : t.status === 'LOCKED' ? 'bg-slate-800 text-slate-500' : 'bg-indigo-500/20 text-indigo-400'}">${t.status}</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mt-1">${t.title}</h3>
+                        <p class="text-sm text-slate-400">${t.description || ''}</p>
+                    </div>
+                    ${t.status === 'PENDING' ? `<button onclick="completeTopic(${t.id})" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Mark Topic Done</button>` : ''}
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-3">
+                    ${t.practiceTasks.map(task => `
+                        <div class="p-3 rounded-lg bg-slate-800/60 border border-slate-700/50 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${task.difficulty === 'EASY' ? 'bg-emerald-500/20 text-emerald-400' : task.difficulty === 'MEDIUM' ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400'}">${task.difficulty}</span>
+                                <p class="text-sm font-medium truncate mt-1">${task.unlocked ? `<a href="${task.url}" target="_blank" class="hover:text-cyan-400 underline">${task.title}</a>` : `🔒 ${task.title}`}</p>
+                            </div>
+                            ${task.unlocked ? `<input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id})" class="w-4 h-4 accent-emerald-500 cursor-pointer">` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function completeTopic(id) {
+        await API.request(`/api/user/topics/${id}/complete`, { method: 'POST' });
+        loadTopics();
+    }
+
+    async function toggleTask(id) {
+        await API.request(`/api/user/tasks/${id}/toggle`, { method: 'POST' });
+        loadTopics();
+    }
+</script>
+</body>
+</html>

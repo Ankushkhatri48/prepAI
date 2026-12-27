@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrepAI — Editable Timetable</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+<nav class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-6">
+            <span class="text-xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">PrepAI</span>
+            <a href="/dashboard.html" class="text-sm font-medium text-slate-400 hover:text-white">Dashboard</a>
+            <a href="/timetable.html" class="text-sm font-medium text-white">Timetable</a>
+            <a href="/roadmap.html" class="text-sm font-medium text-slate-400 hover:text-white">Roadmap & Practice</a>
+        </div>
+        <button onclick="API.logout()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Logout</button>
+    </div>
+</nav>
+
+<main class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold">Adaptive Timetable</h1>
+            <p class="text-slate-400 text-sm">Edit dates, times, or mark slots DONE / SKIPPED (skipped slots auto-reschedule).</p>
+        </div>
+        <button onclick="generate()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">Regenerate Schedule</button>
+    </div>
+
+    <div id="timetable-list" class="space-y-3"></div>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    if (API.requireAuth()) loadTimetable();
+
+    async function loadTimetable() {
+        const slots = await API.request('/api/timetable');
+        const container = document.getElementById('timetable-list');
+        container.innerHTML = slots.length ? slots.map(s => `
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold">${s.topicTitle}</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-indigo-300">${s.subjectName}</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400">${s.priority}</span>
+                    </div>
+                    <div class="flex items-center gap-2 mt-2 text-xs text-slate-400">
+                        <input type="date" id="date-${s.id}" value="${s.date}" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-slate-200">
+                        <input type="time" id="start-${s.id}" value="${s.startTime}" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-slate-200">
+                        <span>to</span>
+                        <input type="time" id="end-${s.id}" value="${s.endTime}" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-slate-200">
+                        <button onclick="saveTime(${s.id})" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white">Save</button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="setStatus(${s.id}, 'DONE')" class="px-3 py-1.5 rounded-lg text-xs font-medium ${s.status === 'DONE' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-emerald-600/30'}">DONE</button>
+                    <button onclick="setStatus(${s.id}, 'PENDING')" class="px-3 py-1.5 rounded-lg text-xs font-medium ${s.status === 'PENDING' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-amber-600/30'}">PENDING</button>
+                    <button onclick="setStatus(${s.id}, 'SKIPPED')" class="px-3 py-1.5 rounded-lg text-xs font-medium ${s.status === 'SKIPPED' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-rose-600/30'}">SKIPPED</button>
+                </div>
+            </div>
+        `).join('') : '<p class="text-slate-400 text-sm">No study slots yet. Click "Regenerate Schedule".</p>';
+    }
+
+    async function saveTime(id) {
+        await API.request(`/api/timetable/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+                date: document.getElementById(`date-${id}`).value,
+                startTime: document.getElementById(`start-${id}`).value,
+                endTime: document.getElementById(`end-${id}`).value
+            })
+        });
+        loadTimetable();
+    }
+
+    async function setStatus(id, status) {
+        await API.request(`/api/timetable/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status })
+        });
+        loadTimetable();
+    }
+
+    async function generate() {
+        await API.request('/api/timetable/generate', { method: 'POST' });
+        loadTimetable();
+    }
+</script>
+</body>
+</html>

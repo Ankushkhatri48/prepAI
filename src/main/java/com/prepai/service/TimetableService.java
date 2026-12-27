@@ -43,15 +43,30 @@ public class TimetableService {
 
         subjects.sort(Comparator.comparingInt(s -> priorityRank(s.getPriority())));
 
-        List<Topic> pendingTopics = new ArrayList<>();
+        List<Queue<Topic>> subjectQueues = new ArrayList<>();
         for (Subject subject : subjects) {
-            List<Topic> topics = topicRepository.findBySubjectIdOrderByOrderIndexAsc(subject.getId());
-            for (Topic t : topics) {
+            Queue<Topic> queue = new ArrayDeque<>();
+            for (Topic t : topicRepository.findBySubjectIdOrderByOrderIndexAsc(subject.getId())) {
                 if (t.getStatus() != TaskStatus.DONE) {
-                    pendingTopics.add(t);
+                    queue.add(t);
                 }
             }
+            if (!queue.isEmpty()) {
+                subjectQueues.add(queue);
+            }
         }
+
+        List<Topic> pendingTopics = new ArrayList<>();
+        boolean added;
+        do {
+            added = false;
+            for (Queue<Topic> queue : subjectQueues) {
+                if (!queue.isEmpty()) {
+                    pendingTopics.add(queue.poll());
+                    added = true;
+                }
+            }
+        } while (added);
 
         int dailyMinutes = (int) Math.max(60, Math.round(user.getDailyHours() * 60));
         LocalDate currentDate = today;
